@@ -111,14 +111,17 @@ def predict() -> tuple[Any, int]:
     payload = request.get_json(silent=True) if request.method == "POST" else None
     parsed = PredictRequest.from_request(args=request.args, json_body=payload)
 
-    services = _services()
-    archive_status = None
-    if request.args.get("latest") == "1":
-        services, archive_status = current_app.extensions["rate_archive"].check(current_app)
+    refresh = request.args.get("latest") == "1"
+    services, archive_status = current_app.extensions["rate_archive"].check(
+        current_app, refresh=refresh
+    )
     forecast = services.forecaster.forecast(parsed.days)
     logger.info("prediction_served", horizon_days=parsed.days, as_of=str(forecast.as_of))
     result = forecast.to_payload()
-    if archive_status is not None:
+    release = getattr(services.registry, "release", {})
+    if trained_through := release.get("trained_through"):
+        result["trained_through"] = trained_through
+    if refresh:
         result["archive_status"] = archive_status
     return jsonify(result), HTTPStatus.OK
 

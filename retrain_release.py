@@ -12,7 +12,10 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
-from benchmark_sessions import REVISION, load_prices
+from benchmark_sessions import DATA, REVISION, load_prices
+from rupeevision.core.config import get_settings
+from rupeevision.core.constants import CURRENCY_CODES
+from rupeevision.external.rate_archive import latest_snapshot, read_snapshot
 from rupeevision.ml.session_models import STEPS, WINDOW, levels_from_returns, return_windows, ridge_features
 
 FOLDS = pd.date_range("2024-06-01", "2026-06-01", freq="6MS")
@@ -58,7 +61,7 @@ def predict_all(models, x, prices):
     return results
 
 
-def train(prices, out):
+def train(prices, out, *, revision, sha256, revision_kind):
     diagnostics, selected, epochs_used = [], {}, {}
     for code in prices:
         levels = prices[code].to_numpy()
@@ -107,7 +110,8 @@ def train(prices, out):
             joblib.dump(models[name], out / f"{code}-{name}.joblib")
     pd.DataFrame(diagnostics).to_csv(out / "diagnostics.csv", index=False)
     (out / "release.json").write_text(json.dumps(dict(selected=selected, epochs=epochs_used,
-        trained_through=str(prices.index[-1].date()), snapshot_revision=REVISION,
+        trained_through=str(prices.index[-1].date()), snapshot_revision=revision,
+        snapshot_sha256=sha256, snapshot_revision_kind=revision_kind,
         sessions=len(prices), horizons=STEPS.tolist()), indent=2))
     print(selected)
 
@@ -115,7 +119,24 @@ def train(prices, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True, help="New release directory")
-    out = parser.parse_args().output
-    out.mkdir(parents=True, exist_ok=False)
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--snapshot", type=Path, help="Use a specific archive CSV")
+    inputs.add_argument("--pinned", action="store_true", help="Use the original benchmark snapshot")
+    args = parser.parse_args()
+    snapshot = (read_snapshot(args.snapshot.read_bytes()) if args.snapshot else
+                None if args.pinned else latest_snapshot(get_settings().snapshot_dir))
+    if snapshot is None:
+        prices = load_prices()
+        revision = REVISION
+        sha256 = read_snapshot(DATA.read_bytes()).sha256
+        revision_kind = "git_commit"
+    else:
+        prices = snapshot.history.frame.rename(columns=CURRENCY_CODES)
+        revision = snapshot.source_revision
+        sha256 = snapshot.sha256
+        revision_kind = "git_blob"
+    if prices.index[-1] <= FOLDS[-1]:
+        parser.error("Snapshot ends before the release evaluation period")
+    args.output.mkdir(parents=True, exist_ok=False)
     with threadpool_limits(limits=1):
-        train(load_prices(), out)
+        train(prices, args.output, revision=revision, sha256=sha256, revision_kind=revision_kind)

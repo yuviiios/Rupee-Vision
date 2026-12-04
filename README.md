@@ -69,9 +69,22 @@ the refreshed observations. Yen forecasts are INR per 100 JPY.
 The response includes the dataset date in `as_of`. An `archive_status` of
 `verified` means the archive was checked successfully. If the archive is
 unavailable or invalid, `unavailable` accompanies the forecast from the last
-usable snapshot. Each server process keeps its snapshot in memory and reuses a
-successful check for five minutes. After a restart it starts with the configured
-local CSV. Ordinary forecasts require no network access.
+usable snapshot. A successful check is reused for five minutes. Validated snapshots are saved to
+`data/snapshots` by default. Set `RUPEEVISION_SNAPSHOT_DIR` to the same persistent
+directory for Flask and training. On startup, Flask loads the latest valid saved
+snapshot, falling back to the configured CSV. Ordinary forecasts require no
+network access.
+
+Run `rupeevision-refresh` to fetch and validate the archive from a daily job.
+A running API checks for saved updates on forecast requests, at most once every
+30 seconds per worker.
+The refresh command leaves the last usable snapshot in place if the download
+or validation fails.
+
+The release trainer defaults to the latest valid saved snapshot, with the
+original pinned snapshot as a fallback. Use `--pinned` to reproduce the original
+experiment or `--snapshot PATH` to select an exact archive CSV. New release
+manifests record the snapshot SHA-256 and Git revision type.
 ## Retraining and release selection
 
 The November 2026 release uses 6,631 jointly observed sessions through November
