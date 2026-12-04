@@ -1,6 +1,7 @@
 """Direct session forecasts selected by the walk-forward retraining job."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -35,18 +36,25 @@ class SessionModels:
 
     def __init__(self, directory: Path):
         self.directory = directory
-        self.release = json.loads((directory / "release.json").read_text())
+        manifest = (directory / "release.json").read_bytes()
+        self.release = json.loads(manifest)
+        version = hashlib.sha256(manifest)
         self.models = {}
         for code in CURRENCY_CODES.values():
             choice = self.release["selected"][code]
             if choice == "LSTM":
                 import keras
-                self.models[code] = keras.models.load_model(directory / f"{code}.keras", compile=False)
+                path = directory / f"{code}.keras"
+                version.update(hashlib.sha256(path.read_bytes()).digest())
+                self.models[code] = keras.models.load_model(path, compile=False)
             elif choice.startswith("Ridge"):
                 import joblib
-                self.models[code] = joblib.load(directory / f"{code}-{choice}.joblib")
+                path = directory / f"{code}-{choice}.joblib"
+                version.update(hashlib.sha256(path.read_bytes()).digest())
+                self.models[code] = joblib.load(path)
             elif choice != "Last rate":
                 raise ValueError(f"Unknown model for {code}: {choice}")
+        self.version = version.hexdigest()
 
     @property
     def currencies(self):

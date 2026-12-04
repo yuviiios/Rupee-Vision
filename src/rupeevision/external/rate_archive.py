@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import sqlite3
 from dataclasses import dataclass, replace
 from datetime import date
 from io import BytesIO
@@ -19,6 +20,7 @@ import requests
 from rupeevision.core.logging import get_logger
 from rupeevision.ml.data import RateHistory, archive_history
 from rupeevision.ml.features import CorrelationAnalyzer
+from rupeevision.ml.forecast_evaluation import score_matured
 from rupeevision.ml.session_models import build_forecaster
 
 if TYPE_CHECKING:
@@ -109,6 +111,7 @@ class ArchiveRefresh:
         self.next_check = 0.0
         self.next_disk_check = 0.0
         self.status = "unavailable"
+        self.scored_snapshot: str | None = None
 
     def check(self, app: Flask, *, refresh: bool = True) -> tuple[Services, str]:
         """Reload saved data periodically and fetch upstream on explicit requests."""
@@ -132,8 +135,9 @@ class ArchiveRefresh:
                 self.next_disk_check = now + 30
             if snapshot is not None:
                 history = snapshot.history
-                if history.as_of >= services.history.as_of and not history.frame.equals(
-                    services.history.frame
+                if (
+                    history.as_of >= services.history.as_of
+                    and snapshot.sha256 != services.snapshot_sha256
                 ):
                     correlation = services.correlation_analyzer
                     if correlation is not None:
@@ -143,10 +147,22 @@ class ArchiveRefresh:
                         )
                     services = replace(
                         services, history=history, correlation_analyzer=correlation,
+                        snapshot_sha256=snapshot.sha256,
                         forecaster=build_forecaster(
                             services.registry, history,
                             cache_enabled=services.settings.forecast_cache_size > 0,
                         ),
                     )
                     app.extensions["rupeevision"] = services
+                if (
+                    services.model_version
+                    and snapshot.sha256 == services.snapshot_sha256
+                    and snapshot.sha256 != self.scored_snapshot
+                ):
+                    try:
+                        score_matured(services.settings.evaluation_db, history, snapshot.sha256)
+                    except (OSError, sqlite3.Error):
+                        logger.exception("forecast_evaluation_score_failed")
+                    else:
+                        self.scored_snapshot = snapshot.sha256
             return services, self.status

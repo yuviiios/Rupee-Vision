@@ -63,6 +63,7 @@ def predict_all(models, x, prices):
 
 def train(prices, out, *, revision, sha256, revision_kind):
     diagnostics, selected, epochs_used = [], {}, {}
+    evaluation_forecasts = []
     for code in prices:
         levels = prices[code].to_numpy()
         origins = np.arange(WINDOW, len(levels)-len(STEPS))
@@ -91,6 +92,18 @@ def train(prices, out, *, revision, sha256, revision_kind):
                         diagnostics.append(dict(currency=code, start=start.date(), split=split, model=name,
                             horizon=h+1, count=len(ids), mae=mae, rmse=np.sqrt(np.mean(error[:,h]**2)),
                             gain_pct=100*(1-mae/base_mae[h]), epochs=epochs if name=="LSTM" else None))
+                        if split == "evaluation":
+                            evaluation_forecasts.append(pd.DataFrame({
+                                "currency": code,
+                                "fold_start": start.date(),
+                                "model": name,
+                                "horizon": h + 1,
+                                "origin": prices.index[origins[ids]],
+                                "target_date": prices.index[origins[ids] + h + 1],
+                                "prediction": pred[:, h],
+                                "observed": actual[ids, h],
+                                "baseline": predictions["Last rate"][:, h],
+                            }))
             print(code, start.date(), "epochs", epochs, flush=True)
 
         results = pd.DataFrame(diagnostics).query("currency == @code and split == 'evaluation'")
@@ -109,6 +122,9 @@ def train(prices, out, *, revision, sha256, revision_kind):
         for name in ALPHAS:
             joblib.dump(models[name], out / f"{code}-{name}.joblib")
     pd.DataFrame(diagnostics).to_csv(out / "diagnostics.csv", index=False)
+    pd.concat(evaluation_forecasts, ignore_index=True).to_csv(
+        out / "evaluation_forecasts.csv.gz", index=False
+    )
     (out / "release.json").write_text(json.dumps(dict(selected=selected, epochs=epochs_used,
         trained_through=str(prices.index[-1].date()), snapshot_revision=revision,
         snapshot_sha256=sha256, snapshot_revision_kind=revision_kind,

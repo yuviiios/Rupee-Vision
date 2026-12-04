@@ -6,6 +6,7 @@ error translation happens in :mod:`rupeevision.api.errors`.
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import date
 from http import HTTPStatus
 from typing import Any
@@ -16,6 +17,8 @@ from rupeevision.api.schemas import PredictRequest
 from rupeevision.core.constants import CURRENCY_CODES, MAX_FORECAST_DAYS
 from rupeevision.core.exceptions import RupeeVisionError
 from rupeevision.core.logging import get_logger
+
+from rupeevision.ml.forecast_evaluation import record_forecast
 
 logger = get_logger(__name__)
 
@@ -118,6 +121,14 @@ def predict() -> tuple[Any, int]:
     forecast = services.forecaster.forecast(parsed.days)
     logger.info("prediction_served", horizon_days=parsed.days, as_of=str(forecast.as_of))
     result = forecast.to_payload()
+    if services.model_version and services.snapshot_sha256:
+        try:
+            record_forecast(
+                services.settings.evaluation_db, forecast, services.history,
+                model_version=services.model_version, snapshot_sha256=services.snapshot_sha256,
+            )
+        except (OSError, ValueError, sqlite3.Error):
+            logger.exception("forecast_evaluation_record_failed")
     release = getattr(services.registry, "release", {})
     if trained_through := release.get("trained_through"):
         result["trained_through"] = trained_through

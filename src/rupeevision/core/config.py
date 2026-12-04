@@ -76,6 +76,7 @@ class Settings(BaseSettings):
 
     # -- Data and artifacts ---------------------------------------------------
     data_path: Path = Field(default=PROJECT_ROOT / "data" / "rbi_fbil_13f8f41.csv")
+    evaluation_db: Path = Field(default=PROJECT_ROOT / "data" / "evaluation.sqlite3")
     snapshot_dir: Path = Field(default=PROJECT_ROOT / "data" / "snapshots")
     model_dir: Path = Field(default=PROJECT_ROOT / "artifacts" / "session_20261125")
 
