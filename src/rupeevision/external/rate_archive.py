@@ -6,7 +6,7 @@ import hashlib
 import os
 import sqlite3
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import UTC, date, datetime
 from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -111,6 +111,7 @@ class ArchiveRefresh:
         self.next_check = 0.0
         self.next_disk_check = 0.0
         self.status = "unavailable"
+        self.last_verified_at: datetime | None = None
         self.scored_snapshot: str | None = None
 
     def check(self, app: Flask, *, refresh: bool = True) -> tuple[Services, str]:
@@ -124,6 +125,7 @@ class ArchiveRefresh:
                 try:
                     snapshot = refresh_snapshot(directory, services.history.as_of)
                     self.status = "verified"
+                    self.last_verified_at = datetime.now(UTC)
                     self.next_check = now + 300
                 except (OSError, ValueError, TypeError) as exc:
                     logger.warning("archive_refresh_failed", reason=str(exc))
