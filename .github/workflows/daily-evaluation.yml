@@ -24,8 +24,6 @@ jobs:
     timeout-minutes: 10
     env:
       PYTHONPATH: src
-      RUPEEVISION_SNAPSHOT_DIR: ${{ runner.temp }}/fixing-snapshots
-      RUPEEVISION_EVALUATION_DB: ${{ github.workspace }}/.live-state/evaluation.sqlite3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,6 +41,8 @@ jobs:
             git worktree add --detach --no-checkout .live-state HEAD
             git -C .live-state switch --orphan rbi-live-state
           fi
+          export RUPEEVISION_SNAPSHOT_DIR="$RUNNER_TEMP/fixing-snapshots"
+          export RUPEEVISION_EVALUATION_DB="$GITHUB_WORKSPACE/.live-state/evaluation.sqlite3"
           export RUPEEVISION_MODEL_DIR="artifacts/$(cat cloud/release.txt)"
           export RUPEEVISION_DATA_PATH=data/rbi_fbil_f14bbb0.csv
           if test -f .live-state/snapshot.csv; then
