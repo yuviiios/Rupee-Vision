@@ -10,6 +10,8 @@ sessions, and compare the selected forecasting models against the last observed 
 · [Daily data and scorecard](https://github.com/yuviiios/Rupee-Vision/tree/rbi-live-data)
 
 ## Dashboard
+<img width="1440" height="1050" alt="image" src="https://github.com/user-attachments/assets/b7a29280-0254-4bd0-9cd4-8dfdb8d34963" />
+
 
 | View | What you can do |
 | --- | --- |
