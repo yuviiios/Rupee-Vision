@@ -1,0 +1,53 @@
+name: rupeevision
+
+x-runtime: &runtime
+  image: rupeevision:release
+  build: .
+  restart: unless-stopped
+
+x-model-state: &model-state
+  RUPEEVISION_DATA_PATH: /app/data/rbi_fbil_f14bbb0.csv
+  RUPEEVISION_MODEL_DIR: /app/artifacts/${RUPEEVISION_RELEASE_ID:-session_20261204}
+  RUPEEVISION_SNAPSHOT_DIR: /state/snapshots
+  RUPEEVISION_EVALUATION_DB: /state/evaluation.sqlite3
+
+services:
+  api:
+    <<: *runtime
+    command: ["gunicorn", "--bind", "0.0.0.0:5000", "--threads", "4", "--timeout", "120", "rupeevision.api.app:create_app()"]
+    environment: *model-state
+    volumes:
+      - state:/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+
+  dashboard:
+    <<: *runtime
+    command: ["streamlit", "run", "streamlit_app.py", "--server.address", "0.0.0.0", "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    environment:
+      RUPEEVISION_API_URL: http://api:5000
+    ports:
+      - "127.0.0.1:${RUPEEVISION_DASHBOARD_PORT:-8501}:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+
+  daily:
+    <<: *runtime
+    command: ["python", "-m", "rupeevision.daily"]
+    environment: *model-state
+    volumes:
+      - state:/state
+
+volumes:
+  state:

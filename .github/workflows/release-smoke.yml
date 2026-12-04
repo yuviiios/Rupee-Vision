@@ -1,0 +1,83 @@
+name: Verify release stack
+
+on:
+  push:
+    branches: [phase-5-release]
+  pull_request:
+    paths:
+      - Dockerfile
+      - compose.yaml
+      - requirements.txt
+      - pyproject.toml
+      - streamlit_app.py
+      - src/**
+      - artifacts/**
+      - .github/workflows/release-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RUPEEVISION_DASHBOARD_PORT: "18501"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate, build, and start the release
+        run: |
+          docker compose config --quiet
+          docker compose up -d --build --wait api dashboard
+          curl -fsS --retry 8 --retry-all-errors http://127.0.0.1:18501/_stcore/health
+          docker compose run --rm --no-deps daily python -m rupeevision.daily --help
+      - name: Verify release and rollback on shared state
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe() {
+            docker compose exec -T api python -c "
+          import json
+          from urllib.request import urlopen
+          base = 'http://127.0.0.1:5000'
+          def get(path):
+              with urlopen(base + path, timeout=10) as response:
+                  return json.load(response)
+          forecast = get('/predict?days=7&history=1')
+          history = get('/history/JPY')
+          assert len(forecast['predictions']['US Dollar']['values']) == 7
+          assert history['quote_unit'] == 100
+          assert forecast['as_of'] == history['as_of']
+          print(json.dumps({k: forecast[k] for k in ('trained_through', 'model_version', 'snapshot_sha256')}))
+          " | tail -n 1
+          }
+          probe > candidate.json
+          RUPEEVISION_RELEASE_ID=session_20261125 docker compose up -d --no-deps --force-recreate --wait api
+          probe > previous.json
+          docker compose up -d --no-deps --force-recreate --wait api
+          probe > restored.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          candidate, previous, restored = (
+              json.loads(Path(f'{name}.json').read_text())
+              for name in ('candidate', 'previous', 'restored')
+          )
+          assert candidate['trained_through'] == '2026-12-04'
+          assert previous['trained_through'] == '2026-11-25'
+          assert previous['model_version'] != candidate['model_version']
+          assert previous['snapshot_sha256'] == candidate['snapshot_sha256']
+          assert restored == candidate
+          PY
+          docker compose exec -T api python -c "
+          import sqlite3
+          with sqlite3.connect('/state/evaluation.sqlite3') as db:
+              assert db.execute('select count(distinct model_version) from forecasts').fetchone()[0] == 2
+          "
+      - name: Release logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Remove isolated smoke stack
+        if: always()
+        run: docker compose down --volumes

@@ -49,7 +49,7 @@ def ready() -> tuple[Any, int]:
     stale beyond the configured threshold. Returns 503 when either check fails so
     a load balancer stops routing to this instance.
     """
-    services = _services()
+    services, _ = current_app.extensions["rate_archive"].check(current_app, refresh=False)
     settings = services.settings
     checks: dict[str, Any] = {}
     healthy = True
@@ -80,7 +80,7 @@ def ready() -> tuple[Any, int]:
 @bp.get("/currencies")
 def currencies() -> tuple[Any, int]:
     """List the supported currencies and the latest observed rate for each."""
-    services = _services()
+    services, _ = current_app.extensions["rate_archive"].check(current_app, refresh=False)
     history = services.history
     payload = [
         {
@@ -172,6 +172,8 @@ def predict() -> tuple[Any, int]:
             if name in forecast.series
         }
     if services.model_version and services.snapshot_sha256:
+        result["model_version"] = services.model_version
+        result["snapshot_sha256"] = services.snapshot_sha256
         try:
             record_forecast(
                 services.settings.evaluation_db, forecast, services.history,

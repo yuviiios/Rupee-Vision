@@ -68,6 +68,13 @@ Set `RUPEEVISION_API_URL` to point Streamlit at a deployed Flask API. The
 dashboard reads forecast observations from `/predict?history=1`, the selected
 series from `/history/<currency>`, and issued scores from `/performance/live`.
 
+## Release and daily refresh
+
+Use the [release runbook](docs/release.md) to start the Compose stack,
+verify all three dashboard views, and roll back the model while preserving
+the shared snapshots and forecast ledger. The stack includes a worker for
+daily RBI/FBIL refresh and scoring at 16:45 IST.
+
 ## Disclaimer
 
 This project is for educational purposes only. The predicted exchange rates are not guaranteed to be accurate and should not be used for making financial decisions.
