@@ -18,7 +18,9 @@ from rupeevision.api.schemas import PredictRequest
 from rupeevision.core.constants import CURRENCY_CODES, MAX_FORECAST_DAYS
 from rupeevision.core.exceptions import RupeeVisionError
 from rupeevision.core.logging import get_logger
-from rupeevision.ml.forecast_evaluation import record_forecast, scorecard
+from rupeevision.ml.explain import explain_ridge
+from rupeevision.ml.session_models import WINDOW, SessionModels
+from rupeevision.ml.forecast_evaluation import record_forecast, scorecard, scored_forecasts
 
 logger = get_logger(__name__)
 
@@ -125,6 +127,7 @@ def rate_history(code: str) -> tuple[Any, int]:
     return jsonify({
         "currency": code,
         "quote_unit": 100 if code == "JPY" else 1,
+        "snapshot_sha256": services.snapshot_sha256,
         "as_of": services.history.as_of.isoformat(),
         "last_verified_at": verified_at.isoformat() if verified_at else None,
         "archive_status": status if refresh else None,
@@ -144,6 +147,36 @@ def live_performance() -> tuple[Any, int]:
         logger.exception("forecast_evaluation_read_failed")
         return jsonify({"error": "Live evaluation unavailable"}), HTTPStatus.SERVICE_UNAVAILABLE
     return jsonify({"results": json.loads(data.to_json(orient="records"))}), HTTPStatus.OK
+
+
+@bp.get("/performance/observations")
+def performance_observations() -> tuple[Any, int]:
+    """Return scored, first-issued forecasts for monitoring."""
+    try:
+        frame = scored_forecasts(_services().settings.evaluation_db)
+    except (OSError, sqlite3.Error):
+        logger.exception("forecast_outcomes_read_failed")
+        return jsonify({"error": "Forecast outcomes unavailable"}), HTTPStatus.SERVICE_UNAVAILABLE
+    return jsonify({"results": json.loads(frame.to_json(orient="records"))}), HTTPStatus.OK
+
+
+@bp.get("/models/explain/<code>")
+def model_explanation(code: str) -> tuple[Any, int]:
+    """Describe the active model's forecast without changing its selection."""
+    horizon = request.args.get("horizon", default=7, type=int)
+    names = {currency: name for name, currency in CURRENCY_CODES.items()}
+    if code not in names or not 1 <= horizon <= MAX_FORECAST_DAYS:
+        return jsonify({"error": "Invalid currency or horizon"}), HTTPStatus.BAD_REQUEST
+    services, _ = current_app.extensions["rate_archive"].check(current_app, refresh=False)
+    registry = services.registry
+    if not isinstance(registry, SessionModels):
+        return jsonify({"model": "Legacy LSTM", "horizon": horizon}), HTTPStatus.OK
+    model = registry.release["selected"][code]
+    result = {"model": model, "as_of": services.history.as_of.isoformat(), "horizon": horizon}
+    if model.startswith("Ridge"):
+        levels = services.history.window(names[code], WINDOW + 1).ravel()
+        result.update(explain_ridge(registry.models[code], levels, horizon))
+    return jsonify(result), HTTPStatus.OK
 
 
 @bp.route("/predict", methods=["GET", "POST"])

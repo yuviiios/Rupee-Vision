@@ -6,7 +6,7 @@ from pathlib import Path
 from rupeevision.core.config import get_settings
 from rupeevision.daily import refresh_and_score
 from rupeevision.external.rate_archive import latest_snapshot, snapshot_filename
-from rupeevision.ml.forecast_evaluation import scorecard
+from rupeevision.ml.forecast_evaluation import scorecard, scored_forecasts
 
 
 def main() -> None:
@@ -20,6 +20,7 @@ def main() -> None:
         settings.snapshot_dir / snapshot_filename(snapshot), state / "snapshot.csv"
     )
     scorecard(settings.evaluation_db).to_csv(state / "live-scorecard.csv", index=False)
+    scored_forecasts(settings.evaluation_db).to_csv(state / "scored-forecasts.csv", index=False)
 
 
 if __name__ == "__main__":

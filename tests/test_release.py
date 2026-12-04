@@ -10,7 +10,7 @@ from rupeevision.api.app import create_app
 from rupeevision.core.config import Settings
 from rupeevision.daily import next_run, refresh_and_score
 from rupeevision.external import rate_archive
-from rupeevision.ml.forecast_evaluation import IST, scorecard
+from rupeevision.ml.forecast_evaluation import IST, scorecard, scored_forecasts
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRENT = ROOT / "artifacts" / "session_20261204"
@@ -54,6 +54,9 @@ def test_daily_scoring_archive_fallback_and_release_rollback(tmp_path, monkeypat
     assert refresh_and_score(candidate, issued_at=issue_today)
     report = scorecard(candidate.evaluation_db)
     assert report["scored_count"].sum() == 4
+    paired = scored_forecasts(candidate.evaluation_db)
+    assert len(paired) == 4 and paired["horizon"].eq(1).all()
+    assert paired["target_date"].eq("2026-12-04").all()
     assert report["pending_count"].sum() == 20
     assert not refresh_and_score(candidate, issued_at=issue_today.replace(day=5))
     assert scorecard(candidate.evaluation_db).equals(report)
