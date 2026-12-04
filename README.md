@@ -50,10 +50,23 @@ Python environment and repository root, run:
 python -m streamlit run streamlit_app.py
 ```
 
-Open `http://localhost:8501`, select a horizon, and choose **Run forecast**.
-Enable **Check the latest RBI/FBIL observations** to refresh the data.
-The dashboard shows the model and quote unit for each currency and offers a
-CSV download. Set `RUPEEVISION_API_URL` to point it at a deployed Flask API.
+Open `http://localhost:8501` and select a currency pair. The dashboard has
+three views:
+
+- **Forecast** joins recent observed rates and the projected path at the latest
+  fixing. It shows the served model, the data date, the training cutoff, and an
+  export. Enable **Check the latest RBI/FBIL observations** before running a
+  forecast to request an archive refresh.
+- **Model performance** compares last rate, Ridge, and LSTM at 1, 7, and 30
+  fixing sessions using the [Phase 3 scorecard](artifacts/session_20261204/scorecard.csv).
+  The historical audit and validation results are labeled separately from
+  scores for forecasts issued by the app.
+- **Data history** charts and exports observed rates for a date range. The
+  source, snapshot date, and quote unit appear with the series.
+
+Set `RUPEEVISION_API_URL` to point Streamlit at a deployed Flask API. The
+dashboard reads forecast observations from `/predict?history=1`, the selected
+series from `/history/<currency>`, and issued scores from `/performance/live`.
 
 ## Disclaimer
 
