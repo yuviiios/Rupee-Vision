@@ -1,13 +1,25 @@
 currency,horizon,model,model_version,first_scored_origin,last_scored_origin,scored_count,pending_count,excluded_count,mae,baseline_mae,gain_pct,evaluation
 EUR,1,Last rate,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+EUR,1,Last rate,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 EUR,7,Last rate,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+EUR,7,Last rate,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 EUR,30,Last rate,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+EUR,30,Last rate,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 GBP,1,Last rate,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+GBP,1,Last rate,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 GBP,7,Last rate,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+GBP,7,Last rate,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 GBP,30,Last rate,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+GBP,30,Last rate,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 JPY,1,Last rate,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+JPY,1,Last rate,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 JPY,7,Last rate,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+JPY,7,Last rate,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 JPY,30,Last rate,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+JPY,30,Last rate,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 USD,1,Ridge10000,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+USD,1,Ridge10000,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 USD,7,Ridge10000,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+USD,7,Ridge10000,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
 USD,30,Ridge10000,77049a43c1ce49588fff84379a60741915c0a75eca3e8f9789958fc7d0fe5aed,,,0,1,0,,,,issued_forecasts
+USD,30,Ridge10000,cb748781750e3847ebfd475179d1624a4a63bbae52576f09e5fb906bb72e75c7,,,0,1,0,,,,issued_forecasts
