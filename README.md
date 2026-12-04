@@ -135,3 +135,38 @@ Subsequent published observations provide the next prospective evaluation.
 [Fit diagnostics](artifacts/session_20261125/diagnostics.csv) ·
 [Active release](artifacts/session_20261125/release.json) ·
 [Monthly comparison](artifacts/session_20261125/monthly_scorecard.csv)
+
+## Measuring forecast accuracy
+
+Run `python november_scorecard.py` to rebuild the November comparison in
+`reports/november-scorecard.csv`. It independently recalculates the last-rate
+baseline on the pinned archive and verifies the sample counts against the
+committed model diagnostics. To check a fresh training run, pass its
+`diagnostics.csv` with `--diagnostics` after retraining with `--pinned`.
+MAE is in INR per quoted unit, and gain is the percentage reduction in MAE
+against the last observed rate. New training runs also save the individual
+forecasts and paired outcomes in `evaluation_forecasts.csv.gz`. The previously
+examined audit block is labeled
+separately from the four historical validation folds.
+
+For the prospective record, run the following after new fixings are published:
+
+```bash
+rupeevision-evaluate --refresh --output reports/live-scorecard.csv
+```
+
+This scores previously issued forecasts and issues a 30-session forecast from
+the configured release. Flask also records session forecasts served by
+`/predict` and scores outcomes when it picks up a validated archive snapshot. Both use `RUPEEVISION_EVALUATION_DB` (default
+`data/evaluation.sqlite3`), which should be on persistent storage accessible
+to both processes. Use the same snapshot and model directories for the job and
+the app. `rupeevision-evaluate --report-only` reads the existing scores.
+
+The ledger saves issue time, data SHA-256, model version, forecast, and
+last-rate baseline. Targets follow actual jointly observed fixing sessions.
+The report counts the earliest issue per origin, model release, currency, and
+horizon, even if an archive correction leads to another forecast. Pending
+targets stay out of MAE, and targets on or before the issue date in India
+are excluded because the archive does not prove their publication time.
+Prospective MAE and paired baseline MAE appear as the 1-, 7-, and 30-session
+outcomes become available.

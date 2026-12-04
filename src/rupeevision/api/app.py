@@ -9,6 +9,7 @@ and reachable through ``app.extensions["rupeevision"]``.
 
 from __future__ import annotations
 
+import hashlib
 import time
 import uuid
 from dataclasses import dataclass, replace
@@ -23,7 +24,7 @@ from rupeevision.api.routes import register_routes
 from rupeevision.core.config import Settings, get_settings
 from rupeevision.core.logging import configure_logging, get_logger
 from rupeevision.external.finnhub_client import FinnhubClient
-from rupeevision.external.rate_archive import ArchiveRefresh, latest_snapshot
+from rupeevision.external.rate_archive import ArchiveRefresh, Snapshot, latest_snapshot
 from rupeevision.ml.data import load_rate_history
 from rupeevision.ml.features import CorrelationAnalyzer, EconomicCalendar, SentimentAnalyzer
 from rupeevision.ml.forecaster import Forecaster
@@ -55,11 +56,13 @@ class Services:
     sentiment_analyzer: SentimentAnalyzer | None = None
     calendar: EconomicCalendar | None = None
     correlation_analyzer: CorrelationAnalyzer | None = None
+    snapshot_sha256: str | None = None
+    model_version: str | None = None
 
 
-def build_services(settings: Settings) -> Services:
+def build_services(settings: Settings, *, snapshot: Snapshot | None = None) -> Services:
     """Construct the service container from configuration."""
-    snapshot = latest_snapshot(settings.snapshot_dir)
+    snapshot = snapshot or latest_snapshot(settings.snapshot_dir)
     if snapshot is None:
         history = load_rate_history(settings.data_path)
     else:
@@ -99,6 +102,9 @@ def build_services(settings: Settings) -> Services:
         sentiment_analyzer=sentiment_analyzer,
         calendar=calendar,
         correlation_analyzer=correlation_analyzer,
+        snapshot_sha256=(snapshot.sha256 if snapshot else
+                         hashlib.sha256(settings.data_path.read_bytes()).hexdigest()),
+        model_version=registry.version if isinstance(registry, SessionModels) else None,
     )
 
 
