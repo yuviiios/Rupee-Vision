@@ -17,4 +17,4 @@ def test_community_cloud_uses_bundled_data_when_state_is_offline(monkeypatch):
     assert not app.exception and not app.error
     assert any(metric.value == "Ridge α=10,000" for metric in app.metric)
     assert any("Observed through 2026-12-04" in item.value for item in app.caption)
-    assert get.call_args.args[0].endswith("/rbi-live-state/snapshot.csv")
+    assert get.call_args.args[0].endswith("/refs/tags/rbi-live-data/snapshot.csv")

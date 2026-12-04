@@ -36,7 +36,7 @@ Deploy **`cloud/app.py`** from **`yuviiios/Rupee-Vision`**, branch **`master`**,
 using Python 3.11. The Cloud app runs the forecast engine in the same process,
 so it needs only its checked-in dependencies and no API URL or secrets.
 The daily GitHub Actions workflow persists the validated fixing snapshot and
-forecast ledger on the [`rbi-live-state` data branch](https://github.com/yuviiios/Rupee-Vision/tree/rbi-live-state).
+forecast ledger on the [`rbi-live-data` tag](https://github.com/yuviiios/Rupee-Vision/tree/rbi-live-data).
 The dashboard displays the published scorecard under **Show results from
 issued forecasts**.
 

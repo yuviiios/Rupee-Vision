@@ -1,4 +1,4 @@
-"""Publish the daily fixing and public evaluation scores to the data branch."""
+"""Publish the daily fixing and public evaluation scores to the tagged data store."""
 
 import shutil
 from pathlib import Path

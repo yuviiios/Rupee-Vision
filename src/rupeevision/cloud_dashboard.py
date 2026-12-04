@@ -19,7 +19,7 @@ from rupeevision.external.rate_archive import save_snapshot
 from rupeevision.ml.data import load_rate_history
 
 ROOT = Path(__file__).resolve().parents[2]
-STATE = "https://raw.githubusercontent.com/yuviiios/Rupee-Vision/rbi-live-state"
+STATE = "https://raw.githubusercontent.com/yuviiios/Rupee-Vision/refs/tags/rbi-live-data"
 logger = get_logger(__name__)
 
 

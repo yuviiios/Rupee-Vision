@@ -17,16 +17,16 @@ The [daily evaluation workflow](../.github/workflows/daily-evaluation.yml)
 starts at 16:45 IST and rechecks on weekdays at 18:00, 20:00, and 21:00 IST.
 GitHub runs the schedule from the default branch. The workflow stores its
 validated rates, scheduled forecast ledger, and aggregate scorecard in
-`rbi-live-state`. That branch contains public rates and scheduled forecasts
+the moving `rbi-live-data` tag. The tagged state contains public rates and scheduled forecasts
 without dashboard visitor data. The Cloud app reads it on startup and checks
-for updates every five minutes on requests. When the data branch is
+for updates every five minutes on requests. When tagged data is
 unreachable, the app uses its last valid local snapshot or the bundled
 December snapshot after a cold start. The refresh control can check the
 upstream archive directly.
 
 To roll back Cloud forecasts and the daily evaluator together, change
 [`cloud/release.txt`](../cloud/release.txt) to `session_20261125` on `master`.
-Confirm the training cutoff shown in Forecast. The data branch remains
+Confirm the training cutoff shown in Forecast. The tagged state remains
 the source of the snapshot and evaluation history. Restore
 `session_20261204` to re-enable the December release.
 
