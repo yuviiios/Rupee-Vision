@@ -63,23 +63,16 @@ Python environment and repository root, run:
 python -m streamlit run streamlit_app.py
 ```
 
-Open `http://localhost:8501` and select a currency pair. The dashboard has
-three views:
+Open `http://localhost:8501` and select a currency on the left. The dark
+workspace includes **Overview**, **Forecast Lab**, **Market Analytics**,
+**Model Intelligence**, **Scenario Lab**, **Knowledge Graph**, **AI Analyst**,
+and **Data Explorer**. View current fixings and sparklines, compare normalized
+returns and volatility, run exchange-rate scenarios, and download CSV/PDF
+research. [Dashboard methods and setup](docs/analytics.md).
 
-- **Forecast** joins recent observed rates and the projected path at the latest
-  fixing. It shows the served model, the data date, the training cutoff, and an
-  export. Enable **Check the latest RBI/FBIL observations** before running a
-  forecast to request an archive refresh.
-- **Model performance** compares last rate, Ridge, and LSTM at 1, 7, and 30
-  fixing sessions using the [Phase 3 scorecard](artifacts/session_20261204/scorecard.csv).
-  The historical audit and validation results are labeled separately from
-  scores for forecasts issued by the app.
-- **Data history** charts and exports observed rates for a date range. The
-  source, snapshot date, and quote unit appear with the series.
-
-Set `RUPEEVISION_API_URL` to point Streamlit at a deployed Flask API. The
-dashboard reads forecast observations from `/predict?history=1`, the selected
-series from `/history/<currency>`, and issued scores from `/performance/live`.
+Set `RUPEEVISION_API_URL` to point the local Streamlit entry point at a
+deployed Flask API. The Cloud entry point continues using the same in-process
+forecast service and the published Git tag.
 
 ## Release and daily refresh
 

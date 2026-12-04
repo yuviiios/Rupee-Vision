@@ -151,3 +151,35 @@ def scorecard(path: Path) -> pd.DataFrame:
     result["gain_pct"] = 100 * (1 - result["mae"] / baseline)
     result["evaluation"] = "issued_forecasts"
     return result
+
+
+def scored_forecasts(path: Path) -> pd.DataFrame:
+    """Export recent paired outcomes, using the scorecard's first-issue rule."""
+    columns = ["origin", "currency", "horizon", "model", "model_version",
+               "target_date", "prediction", "baseline", "observed"]
+    if not path.is_file():
+        return pd.DataFrame(columns=columns)
+    with _database(path) as connection:
+        return pd.read_sql_query(
+            """
+            WITH ranked AS (
+                SELECT *, ROW_NUMBER() OVER (
+                    PARTITION BY origin, currency, horizon, model_version
+                    ORDER BY issued_at, rowid
+                ) AS issue_number
+                FROM forecasts
+                WHERE horizon IN (?, ?, ?)
+            ), recent AS (
+                SELECT *, ROW_NUMBER() OVER (
+                    PARTITION BY currency, horizon, model_version ORDER BY origin DESC
+                ) AS age
+                FROM ranked WHERE issue_number = 1 AND observed IS NOT NULL
+            )
+            SELECT origin, currency, horizon, model, model_version,
+                   target_date, prediction, baseline, observed
+            FROM recent WHERE age <= 250
+            ORDER BY target_date, origin
+            """,
+            connection,
+            params=HEADLINE_HORIZONS,
+        )
