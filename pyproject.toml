@@ -46,6 +46,7 @@ train = [
 ]
 
 [project.scripts]
+rupeevision-refresh = "rupeevision.external.rate_archive:main"
 rupeevision-serve = "rupeevision.api.app:main"
 
 [tool.setuptools.packages.find]

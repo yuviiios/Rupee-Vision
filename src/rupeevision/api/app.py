@@ -23,7 +23,7 @@ from rupeevision.api.routes import register_routes
 from rupeevision.core.config import Settings, get_settings
 from rupeevision.core.logging import configure_logging, get_logger
 from rupeevision.external.finnhub_client import FinnhubClient
-from rupeevision.external.rate_archive import ArchiveRefresh
+from rupeevision.external.rate_archive import ArchiveRefresh, latest_snapshot
 from rupeevision.ml.data import load_rate_history
 from rupeevision.ml.features import CorrelationAnalyzer, EconomicCalendar, SentimentAnalyzer
 from rupeevision.ml.forecaster import Forecaster
@@ -59,7 +59,11 @@ class Services:
 
 def build_services(settings: Settings) -> Services:
     """Construct the service container from configuration."""
-    history = load_rate_history(settings.data_path)
+    snapshot = latest_snapshot(settings.snapshot_dir)
+    if snapshot is None:
+        history = load_rate_history(settings.data_path)
+    else:
+        history = snapshot.history
     registry = (SessionModels(settings.model_dir) if (settings.model_dir / "release.json").is_file()
                 else ModelRegistry(settings.model_dir))
     forecaster = build_forecaster(

@@ -31,3 +31,10 @@ def test_latest_forecast_validates_archive_and_reuses_snapshot(client, monkeypat
         assert fallback["archive_status"] == "unavailable"
         assert fallback["predictions"] == result["predictions"]
         assert fallback["as_of"] == result["as_of"]
+        settings = client.application.extensions["rupeevision"].settings
+        persisted = rate_archive.latest_snapshot(settings.snapshot_dir)
+        assert persisted.history.as_of.isoformat() == result["as_of"]
+        assert rate_archive.read_snapshot(get.return_value.content).sha256 == persisted.sha256
+    else:
+        settings = client.application.extensions["rupeevision"].settings
+        assert rate_archive.latest_snapshot(settings.snapshot_dir) is None

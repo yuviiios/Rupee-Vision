@@ -132,6 +132,7 @@ def settings(tmp_path: Path) -> Settings:
     """Settings pointing at a temporary directory, with limits relaxed."""
     return Settings(
         data_path=tmp_path / "data.csv",
+        snapshot_dir=tmp_path / "snapshots",
         model_dir=tmp_path / "artifacts",
         log_level="WARNING",
         log_json=True,
