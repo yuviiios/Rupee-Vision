@@ -12,6 +12,7 @@ import streamlit as st
 
 from rupeevision.core.constants import CURRENCY_CODES
 
+CLOUD_MODE = globals().get("CLOUD_MODE", False)
 ROOT = Path(__file__).resolve().parent
 API = os.environ.get("RUPEEVISION_API_URL", "http://127.0.0.1:5000").rstrip("/")
 PHASE3 = ROOT / "artifacts" / "session_20261204"
@@ -29,6 +30,10 @@ alt.data_transformers.disable_max_rows()
 
 def api_json(path, params=None):
     """Fetch JSON from the configured Flask service."""
+    if CLOUD_MODE:
+        from rupeevision.cloud_dashboard import request_data
+
+        return request_data(path, params)
     response = requests.get(f"{API}{path}", params=params, timeout=(5, 120))
     response.raise_for_status()
     return response.json()
@@ -221,6 +226,8 @@ def show_performance(code):
 
 def show_live_performance(code):
     st.subheader("Issued forecasts")
+    if CLOUD_MODE:
+        st.caption("Daily forecasts recorded by the scheduled evaluator.")
     try:
         entries = api_json("/performance/live")["results"]
     except DASHBOARD_ERRORS:

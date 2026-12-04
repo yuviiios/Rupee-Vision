@@ -174,6 +174,7 @@ def predict() -> tuple[Any, int]:
     if services.model_version and services.snapshot_sha256:
         result["model_version"] = services.model_version
         result["snapshot_sha256"] = services.snapshot_sha256
+    if services.settings.record_issued_forecasts and services.model_version and services.snapshot_sha256:
         try:
             record_forecast(
                 services.settings.evaluation_db, forecast, services.history,

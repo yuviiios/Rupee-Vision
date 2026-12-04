@@ -30,6 +30,19 @@ RupeeVision is a web application that predicts future currency exchange rates fo
 
 ## Setup and Usage
 
+### Streamlit Community Cloud
+
+Deploy **`cloud/app.py`** from **`yuviiios/Rupee-Vision`**, branch **`master`**,
+using Python 3.11. The Cloud app runs the forecast engine in the same process,
+so it needs only its checked-in dependencies and no API URL or secrets.
+The daily GitHub Actions workflow persists the validated fixing snapshot and
+forecast ledger on the [`rbi-live-state` data branch](https://github.com/yuviiios/Rupee-Vision/tree/rbi-live-state).
+The dashboard displays the published scorecard under **Show results from
+issued forecasts**.
+
+See the [release runbook](docs/release.md#streamlit-community-cloud) for
+hosting, daily scoring, fallback, and rollback.
+
 ### Backend (Flask)
 
 From the cloned repository root, activate a Python 3.11 virtual environment and run:
@@ -153,7 +166,7 @@ The more flexible candidate did not establish an advantage. USD Ridge gained
 Subsequent published observations provide the next prospective evaluation.
 
 [Fit diagnostics](artifacts/session_20261125/diagnostics.csv) ·
-[Active release](artifacts/session_20261125/release.json) ·
+[November release](artifacts/session_20261125/release.json) ·
 [Monthly comparison](artifacts/session_20261125/monthly_scorecard.csv)
 
 ## Measuring forecast accuracy

@@ -74,7 +74,12 @@ def refresh_snapshot(directory: Path, minimum_date: date | None = None) -> Snaps
     """Fetch and validate the archive before atomically publishing its bytes."""
     response = requests.get(ARCHIVE_URL, timeout=(4, 12))
     response.raise_for_status()
-    snapshot = read_snapshot(response.content)
+    return save_snapshot(directory, response.content, minimum_date)
+
+
+def save_snapshot(directory: Path, content: bytes, minimum_date: date | None = None) -> Snapshot:
+    """Validate and atomically save received archive bytes."""
+    snapshot = read_snapshot(content)
     previous = latest_snapshot(directory)
     for floor in (minimum_date, previous.history.as_of if previous else None):
         if floor is not None and snapshot.history.as_of < floor:
@@ -87,7 +92,7 @@ def refresh_snapshot(directory: Path, minimum_date: date | None = None) -> Snaps
     try:
         with NamedTemporaryFile(dir=directory, suffix=".tmp", delete=False) as handle:
             temporary = Path(handle.name)
-            handle.write(response.content)
+            handle.write(content)
         os.replace(temporary, target)
     finally:
         if temporary is not None:
@@ -157,7 +162,8 @@ class ArchiveRefresh:
                     )
                     app.extensions["rupeevision"] = services
                 if (
-                    services.model_version
+                    services.settings.record_issued_forecasts
+                    and services.model_version
                     and snapshot.sha256 == services.snapshot_sha256
                     and snapshot.sha256 != self.scored_snapshot
                 ):

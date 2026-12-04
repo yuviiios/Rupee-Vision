@@ -63,3 +63,7 @@ logs/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Streamlit Cloud secrets and daily runner worktree
+.streamlit/secrets.toml
+.live-state/

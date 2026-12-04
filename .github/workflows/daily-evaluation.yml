@@ -1,0 +1,59 @@
+name: Daily RBI/FBIL evaluation
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/daily-evaluation.yml
+      - cloud/release.txt
+  schedule:
+    - cron: '15 11 * * *' # 16:45 IST
+    - cron: '30 12,14,15 * * 1-5' # 18:00, 20:00 and 21:00 IST retries
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rbi-live-state
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: src
+      RUPEEVISION_SNAPSHOT_DIR: ${{ runner.temp }}/fixing-snapshots
+      RUPEEVISION_EVALUATION_DB: ${{ github.workspace }}/.live-state/evaluation.sqlite3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: cloud/requirements.txt
+      - run: python -m pip install -r cloud/requirements.txt
+      - name: Restore and evaluate the shared state
+        run: |
+          if git ls-remote --exit-code --heads origin rbi-live-state; then
+            git fetch origin refs/heads/rbi-live-state:refs/remotes/origin/rbi-live-state
+            git worktree add --detach .live-state origin/rbi-live-state
+          else
+            git worktree add --detach --no-checkout .live-state HEAD
+            git -C .live-state switch --orphan rbi-live-state
+          fi
+          export RUPEEVISION_MODEL_DIR="artifacts/$(cat cloud/release.txt)"
+          export RUPEEVISION_DATA_PATH=data/rbi_fbil_f14bbb0.csv
+          if test -f .live-state/snapshot.csv; then
+            export RUPEEVISION_DATA_PATH=.live-state/snapshot.csv
+          fi
+          python cloud/publish_state.py
+      - name: Save the ledger and published report
+        run: |
+          git -C .live-state config user.name 'github-actions[bot]'
+          git -C .live-state config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C .live-state add evaluation.sqlite3 snapshot.csv live-scorecard.csv
+          if git -C .live-state diff --cached --quiet; then exit 0; fi
+          git -C .live-state commit -m "Update public fixing snapshot and scheduled forecast scores"
+          git -C .live-state push origin HEAD:refs/heads/rbi-live-state
